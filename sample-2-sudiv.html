@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calbar. — Le Portant 3D (Inspo 2 · Sudiv)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #241615;
+      --bg-surface: #3A2523;
+      --ink: #F3ECE6;
+      --muted: #D9C8BB;
+      --accent: #E7A9A0;
+      --burgundy: #8E3030;
+      --border: rgba(243, 236, 230, 0.22);
+      --ease-rack: cubic-bezier(0.2, 0.8, 0.2, 1);
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Poppins', system-ui, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection { background: var(--burgundy); color: var(--ink); }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    /* Locked 100dvh Stage */
+    .viewport-shell {
+      position: relative;
+      height: 100dvh;
+      width: 100vw;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto auto;
+      background:
+        radial-gradient(ellipse 75% 45% at 50% 42%, rgba(142, 48, 48, 0.24) 0%, transparent 70%),
+        var(--bg);
+    }
+
+    .top-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 20px 36px 8px;
+      z-index: 20;
+    }
+
+    .nav-left { justify-self: start; display: flex; align-items: center; gap: 20px; }
+    .nav-right { justify-self: end; display: flex; align-items: center; gap: 20px; }
+
+    .nav-link {
+      background: none;
+      border: 0;
+      padding: 6px 0;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      transition: color 0.18s var(--ease-out);
+    }
+
+    .nav-link:hover { color: var(--accent); }
+
+    .brand-center { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+
+    .brand-logo {
+      margin: 0;
+      font-family: 'Libre Baskerville', serif;
+      font-style: italic;
+      font-size: clamp(28px, 3vw, 38px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .brand-sub { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); }
+
+    /* Drop switcher */
+    .drop-bar {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 20px;
+      z-index: 20;
+    }
+
+    .drop-chip {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: background 0.18s var(--ease-out), color 0.18s var(--ease-out), border-color 0.18s, transform 0.1s;
+    }
+
+    .drop-chip:active { transform: scale(0.96); }
+    .drop-chip.is-active, .drop-chip:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+    /* 3D Rack Centerpiece */
+    .rack-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: opacity 0.45s var(--ease-rack), filter 0.45s var(--ease-rack);
+    }
+
+    .rack-stage.is-dimmed {
+      opacity: 0.12;
+      filter: blur(5px);
+      pointer-events: none;
+    }
+
+    .rack-frame {
+      position: relative;
+      width: min(1240px, 94vw);
+      height: clamp(320px, 50vh, 460px);
+      perspective: 1100px;
+    }
+
+    .chrome-rail {
+      position: absolute;
+      top: 34px;
+      left: 16px;
+      right: 16px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #f8f3ee 0%, #b8a599 42%, #5b4640 72%, #cbb9ac 100%);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55);
+      z-index: 1;
+    }
+
+    .chrome-rail::before, .chrome-rail::after {
+      content: "";
+      position: absolute;
+      top: -8px;
+      width: 14px;
+      height: 26px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #e7dcd3, #6b534c);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .chrome-rail::before { left: -4px; }
+    .chrome-rail::after { right: -4px; }
+
+    .rack-items { position: absolute; inset: 0; }
+
+    .garment {
+      position: absolute;
+      top: 38px;
+      left: 50%;
+      width: clamp(138px, 14vw, 195px);
+      transform-style: preserve-3d;
+      transform:
+        translateX(calc(var(--offset-px, 0px) - 50% + var(--part-px, 0px)))
+        rotateY(var(--ang, -66deg))
+        scale(var(--scale, 1));
+      transform-origin: center top;
+      transition: transform 0.7s var(--ease-rack), filter 0.45s var(--ease-rack), opacity 0.45s var(--ease-out);
+      filter: brightness(var(--bright, 0.78)) drop-shadow(0 20px 26px rgba(0, 0, 0, 0.55));
+      background: none;
+      border: 0;
+      padding: 0;
+      z-index: var(--z, 2);
+      animation: rackDropIn 0.55s var(--ease-out) var(--drop-delay, 0ms) both;
+    }
+
+    @keyframes rackDropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .garment.is-faced {
+      --ang: 0deg;
+      --bright: 1;
+      --scale: 1.08;
+      z-index: 40;
+      filter: brightness(1) drop-shadow(0 28px 38px rgba(0, 0, 0, 0.74));
+    }
+
+    .hanger-hook {
+      width: 22px;
+      height: 16px;
+      margin: 0 auto -2px;
+      border: 2px solid #d9c8bb;
+      border-bottom: 0;
+      border-radius: 12px 12px 0 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hanger-bar {
+      width: 82%;
+      height: 10px;
+      margin: 0 auto;
+      border-radius: 6px 6px 2px 2px;
+      background: linear-gradient(180deg, #b87c5b 0%, #6f422e 100%);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .garment-card {
+      position: relative;
+      margin-top: 2px;
+      aspect-ratio: 3 / 3.8;
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--bg-surface);
+      border: 1px solid rgba(243, 236, 230, 0.25);
+    }
+
+    .garment-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .garment-sold {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: var(--burgundy);
+      color: var(--ink);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 3px 7px;
+      border-radius: 3px;
+    }
+
+    /* Active Hover Caption */
+    .rack-caption {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translate(-50%, 6px);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.28s var(--ease-out), transform 0.28s var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .rack-caption.is-visible { opacity: 1; transform: translate(-50%, 0); }
+    .cap-title { font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); }
+    .cap-sub { margin-top: 3px; font-size: 12px; color: var(--accent); letter-spacing: 0.08em; }
+
+    /* Center CTA above marquee */
+    .hero-cta-row { display: flex; justify-content: center; align-items: center; gap: 14px; padding: 6px 20px 18px; z-index: 20; }
+
+    .pill-outline {
+      border: 1px solid rgba(243, 236, 230, 0.58);
+      background: transparent;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 11px 24px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), border-color 0.2s, transform 0.12s;
+    }
+
+    .pill-outline:active { transform: scale(0.96); }
+    .pill-outline:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+    /* Burgundy Ticker Bar */
+    .ticker-band {
+      height: 46px;
+      background: var(--burgundy);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    .ticker-track {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      white-space: nowrap;
+      will-change: transform;
+      animation: marquee 28s linear infinite;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .ticker-band:hover .ticker-track { animation-play-state: paused; }
+
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Directional Garment Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      pointer-events: none;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.26s var(--ease-out), visibility 0.26s;
+    }
+
+    .lightbox.is-open {
+      pointer-events: auto;
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .lb-close {
+      position: fixed;
+      top: 24px;
+      right: 32px;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--ink);
+      padding: 8px 18px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .lb-close:hover { background: var(--ink); color: var(--bg); }
+
+    .lb-body {
+      display: grid;
+      grid-template-columns: auto minmax(260px, 380px) auto;
+      align-items: center;
+      gap: 32px;
+      max-width: 820px;
+      width: 100%;
+    }
+
+    .lb-arrow {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(243, 236, 230, 0.5);
+      background: rgba(36, 22, 21, 0.72);
+      color: var(--ink);
+      font-size: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.18s, color 0.18s, transform 0.12s;
+    }
+
+    .lb-arrow:active { transform: scale(0.92); }
+    .lb-arrow:hover { background: var(--ink); color: var(--bg); }
+
+    .lb-center { text-align: center; }
+
+    .lb-photo-wrap {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 32px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    .lb-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .lb-photo-wrap.slide-next img { animation: slideFromRight 0.28s var(--ease-out) both; }
+    .lb-photo-wrap.slide-prev img { animation: slideFromLeft 0.28s var(--ease-out) both; }
+
+    @keyframes slideFromRight {
+      from { opacity: 0.4; transform: translateX(26px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes slideFromLeft {
+      from { opacity: 0.4; transform: translateX(-26px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .lb-thumbs { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+
+    .lb-thumb {
+      width: 44px;
+      height: 54px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      opacity: 0.6;
+      background: none;
+      transition: opacity 0.18s, border-color 0.18s;
+    }
+
+    .lb-thumb.is-active { opacity: 1; border-color: var(--accent); }
+    .lb-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+    .lb-count { margin-top: 14px; font-size: 11px; letter-spacing: 0.16em; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .lb-title { margin: 6px 0 4px; font-family: 'Libre Baskerville', serif; font-style: italic; font-size: clamp(26px, 3vw, 36px); font-weight: 400; color: var(--ink); }
+    .lb-meta { font-size: 13px; color: var(--accent); margin-bottom: 18px; }
+    .lb-hint { margin-top: 14px; font-size: 11px; color: var(--muted); opacity: 0.72; letter-spacing: 0.08em; }
+
+    /* Editorial Overlay Panels */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(20, 11, 10, 0);
+      backdrop-filter: blur(0px);
+      overflow-y: auto;
+      padding: 48px 24px;
+      pointer-events: none;
+      visibility: hidden;
+      transition: background 0.28s var(--ease-drawer), backdrop-filter 0.28s, visibility 0.28s;
+    }
+
+    .sheet-backdrop.is-open {
+      background: rgba(20, 11, 10, 0.88);
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      visibility: visible;
+    }
+
+    .sheet-card {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 40px;
+      opacity: 0;
+      transform: scale(0.96) translateY(12px);
+      transition: opacity 0.28s var(--ease-drawer), transform 0.28s var(--ease-drawer);
+    }
+
+    .sheet-backdrop.is-open .sheet-card {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .sheet-title { margin: 0; font-family: 'Libre Baskerville', serif; font-style: italic; font-size: 32px; font-weight: 400; color: var(--ink); }
+
+    .fact-row { padding: 16px 0; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 180px 1fr; gap: 20px; align-items: baseline; }
+    .fact-label { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+    .fact-val { font-size: 14px; line-height: 1.7; color: var(--ink); }
+
+    @media (max-width: 760px) {
+      .top-bar { padding: 14px 16px; }
+      .lb-body { grid-template-columns: 1fr; gap: 16px; }
+      .lb-arrow, .lb-hint { display: none; }
+      .fact-row { grid-template-columns: 1fr; gap: 6px; }
+      .sheet-card { padding: 24px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ticker-track { animation: none; }
+      .garment { animation: none !important; }
+      .lb-photo-wrap img { animation: none !important; }
+      .sheet-card { transform: none !important; }
+      .rack-stage { transition: opacity 0.2s ease !important; filter: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport-shell">
+    <header class="top-bar">
+      <div class="nav-left">
+        <button class="nav-link" id="openConceptBtn">Concept</button>
+        <a href="index.html" class="nav-link" style="color:var(--accent);">4 Samples</a>
+      </div>
+
+      <div class="brand-center">
+        <h1 class="brand-logo">Calbar.</h1>
+        <span class="brand-sub">Caleçons upcyclés · 29 €</span>
+      </div>
+
+      <div class="nav-right">
+        <button class="nav-link" id="openGiftBtn">Noël &amp; Commande</button>
+      </div>
+    </header>
+
+    <div class="drop-bar" id="dropBar" aria-label="Filtrer les modèles sur le portant"></div>
+
+    <main class="rack-stage" id="rackStage">
+      <div class="rack-frame" id="rackFrame">
+        <div class="chrome-rail" aria-hidden="true"></div>
+        <div class="rack-items" id="rackItems"></div>
+      </div>
+      <div class="rack-caption" id="rackCaption">
+        <div class="cap-title" id="capTitle"></div>
+        <div class="cap-sub" id="capSub"></div>
+      </div>
+    </main>
+
+    <div class="hero-cta-row">
+      <button class="pill-outline" id="inspectActiveBtn">Inspecter le portant</button>
+      <a href="https://www.instagram.com/calbar.officiel/" target="_blank" rel="noopener" class="pill-outline" style="border-color:var(--accent); color:var(--accent);">@calbar.officiel</a>
+    </div>
+
+    <div class="ticker-band" aria-hidden="true">
+      <div class="ticker-track">
+        <span>CALBAR. • CALEÇONS UPCYCLÉS • ÉDITIONS LIMITÉES • 29 € • CONFECTIONNÉ EN FRANCE • COTON PEIGNÉ BIO •</span>
+        <span>CALBAR. • CALEÇONS UPCYCLÉS • ÉDITIONS LIMITÉES • 29 € • CONFECTIONNÉ EN FRANCE • COTON PEIGNÉ BIO •</span>
+        <span>CALBAR. • CALEÇONS UPCYCLÉS • ÉDITIONS LIMITÉES • 29 € • CONFECTIONNÉ EN FRANCE • COTON PEIGNÉ BIO •</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Garment Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Détail du caleçon">
+    <button class="lb-close" id="lbClose">Fermer</button>
+    <div class="lb-body">
+      <button class="lb-arrow" id="lbPrev" aria-label="Modèle précédent">‹</button>
+      <div class="lb-center">
+        <div class="lb-photo-wrap" id="lbPhotoWrap">
+          <img id="lbMainImg" src="" alt="" />
+        </div>
+        <div class="lb-thumbs" id="lbThumbs"></div>
+        <div class="lb-count" id="lbCount">01 / 10</div>
+        <h2 class="lb-title" id="lbTitle">Le Lucien</h2>
+        <div class="lb-meta" id="lbMeta">4e drop · 29 €</div>
+        <div id="lbAction" style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;"></div>
+        <div class="lb-hint">← → parcourir le portant · Échap fermer</div>
+      </div>
+      <button class="lb-arrow" id="lbNext" aria-label="Modèle suivant">›</button>
+    </div>
+  </div>
+
+  <!-- Concept Sheet -->
+  <div class="sheet-backdrop" id="conceptSheet" role="dialog" aria-modal="true" aria-label="Concept Calbar">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <h2 class="sheet-title">Ce n’est pas un simple caleçon.</h2>
+        <button class="pill-outline" data-close-sheet="conceptSheet" style="padding:8px 16px;">Fermer</button>
+      </div>
+      <p style="font-family:'Libre Baskerville',serif; line-height:1.8; color:var(--muted); margin:0 0 24px;">
+        Les tissus viennent d’une maison de literie de luxe, qui nous transmet ses chutes inutilisables. Coton peigné longues fibres, issu de l’agriculture biologique, imprimé et confectionné en France.
+      </p>
+      <div class="fact-row"><span class="fact-label">01 · Séries</span><span class="fact-val">Pas de collection de masse. Chaque modèle existe en quantité limitée.</span></div>
+      <div class="fact-row"><span class="fact-label">02 · Matière</span><span class="fact-val">Pas de tissu fait pour nous. On part de tissus qui existent déjà.</span></div>
+      <div class="fact-row"><span class="fact-label">03 · Seconde vie</span><span class="fact-val">De belles matières, simplement remises en jeu.</span></div>
+      <div class="fact-row" style="border-bottom:0;"><span class="fact-label">Tarif unique</span><span class="fact-val">29 € le caleçon · Aucun réassort une fois une chute épuisée.</span></div>
+    </div>
+  </div>
+
+  <!-- Gift & Order Sheet -->
+  <div class="sheet-backdrop" id="giftSheet" role="dialog" aria-modal="true" aria-label="Commander et Noël">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <h2 class="sheet-title">Pour Noël, un cadeau qui fait du bien.</h2>
+        <button class="pill-outline" data-close-sheet="giftSheet" style="padding:8px 16px;">Fermer</button>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:28px; align-items:center;">
+        <img src="assets/img_49.jpg" alt="Sacs kraft Calbar et paquet emballé" style="width:100%; border-radius:8px; border:1px solid var(--border);" />
+        <div>
+          <p style="font-family:'Libre Baskerville',serif; line-height:1.8; color:var(--muted); margin-top:0;">
+            Unique, fait avec des tissus récupérés. Pour ceux que tu aimes, et pour la planète. Ne tarde pas à commander.
+          </p>
+          <p style="font-size:14px; line-height:1.7;">
+            Pour commander, écris-nous en message privé sur Instagram avec le nom du modèle et ta taille.
+          </p>
+          <a href="https://www.instagram.com/calbar.officiel/" target="_blank" rel="noopener" class="pill-outline" style="display:inline-block; margin-top:10px; background:var(--burgundy); border-color:var(--burgundy);">
+            Écrire à @calbar.officiel
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/catalog.js"></script>
+  <script>
+    (function () {
+      const data = window.CALBAR_DATA;
+      const dropBar = document.getElementById("dropBar");
+      const rackItems = document.getElementById("rackItems");
+      const rackStage = document.getElementById("rackStage");
+      const rackCaption = document.getElementById("rackCaption");
+      const capTitle = document.getElementById("capTitle");
+      const capSub = document.getElementById("capSub");
+
+      const lightbox = document.getElementById("lightbox");
+      const lbPhotoWrap = document.getElementById("lbPhotoWrap");
+      const lbMainImg = document.getElementById("lbMainImg");
+      const lbThumbs = document.getElementById("lbThumbs");
+      const lbCount = document.getElementById("lbCount");
+      const lbTitle = document.getElementById("lbTitle");
+      const lbMeta = document.getElementById("lbMeta");
+      const lbAction = document.getElementById("lbAction");
+
+      const dropFilters = [
+        { id: "featured", label: "Sélection (10)" },
+        { id: "4e", label: "4e drop" },
+        { id: "3e", label: "3e drop" },
+        { id: "2e", label: "2e drop" },
+        { id: "1er", label: "1er drop" },
+        { id: "avail", label: "Disponibles (10)" }
+      ];
+
+      let activeDrop = "featured";
+      let rackModels = [];
+      let hoveredIdx = -1;
+      let lbIdx = 0;
+
+      function getModelsForDrop(id) {
+        if (id === "featured") {
+          return data.models.filter((m) =>
+            ["le-lucien", "le-marilou", "le-raoul", "le-leo", "le-albane", "le-juliette", "le-romeo", "le-basil", "l-augustin", "le-emilie"].includes(m.id)
+          );
+        }
+        if (id === "avail") return data.models.filter((m) => !m.epuise).slice(0, 10);
+        return data.models.filter((m) => m.drop === id);
+      }
+
+      function renderDropBar() {
+        dropBar.innerHTML = "";
+        dropFilters.forEach((f) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "drop-chip" + (activeDrop === f.id ? " is-active" : "");
+          b.textContent = f.label;
+          b.addEventListener("click", () => {
+            activeDrop = f.id;
+            hoveredIdx = -1;
+            renderDropBar();
+            renderRack();
+          });
+          dropBar.appendChild(b);
+        });
+      }
+
+      function layoutRack() {
+        const els = Array.from(rackItems.children);
+        const n = els.length;
+        const frameW = rackItems.clientWidth || 1000;
+        const slot = Math.min(92, Math.max(52, (frameW - 220) / Math.max(1, n - 1)));
+        const mid = (n - 1) / 2;
+
+        els.forEach((el, i) => {
+          const baseOffset = (i - mid) * slot;
+          let part = 0;
+          if (hoveredIdx !== -1) {
+            if (i < hoveredIdx) part = -86;
+            else if (i > hoveredIdx) part = 86;
+          }
+          el.style.setProperty("--offset-px", `${baseOffset}px`);
+          el.style.setProperty("--part-px", `${part}px`);
+          el.classList.toggle("is-faced", i === hoveredIdx);
+        });
+
+        if (hoveredIdx !== -1 && rackModels[hoveredIdx]) {
+          const m = rackModels[hoveredIdx];
+          capTitle.textContent = m.name;
+          capSub.textContent = `${m.dropLabel} · ${m.epuise ? "Épuisé" : "29 €"}`;
+          rackCaption.classList.add("is-visible");
+        } else {
+          rackCaption.classList.remove("is-visible");
+        }
+      }
+
+      function renderRack() {
+        rackModels = getModelsForDrop(activeDrop);
+        rackItems.innerHTML = "";
+        rackModels.forEach((m, i) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "garment";
+          btn.setAttribute("aria-label", `${m.name}, ${m.dropLabel}`);
+          btn.style.setProperty("--z", i + 2);
+          btn.style.setProperty("--drop-delay", `${Math.min(i, 6) * 28}ms`);
+          btn.innerHTML = `
+            <div class="hanger-hook" aria-hidden="true"></div>
+            <div class="hanger-bar" aria-hidden="true"></div>
+            <div class="garment-card">
+              <img src="${m.photos[0].src}" alt="${m.name}" style="object-position:${m.photos[0].pos};" />
+              ${m.epuise ? `<span class="garment-sold">ÉPUISÉ</span>` : ""}
+            </div>
+          `;
+          btn.addEventListener("mouseenter", () => { hoveredIdx = i; layoutRack(); });
+          btn.addEventListener("focus", () => { hoveredIdx = i; layoutRack(); });
+          btn.addEventListener("mouseleave", () => { hoveredIdx = -1; layoutRack(); });
+          btn.addEventListener("click", () => openLightbox(i, 0));
+          rackItems.appendChild(btn);
+        });
+        layoutRack();
+      }
+
+      function openLightbox(idx, dir) {
+        lbIdx = (idx + rackModels.length) % rackModels.length;
+        const m = rackModels[lbIdx];
+        rackStage.classList.add("is-dimmed");
+        lightbox.classList.add("is-open");
+
+        lbPhotoWrap.classList.remove("slide-next", "slide-prev");
+        void lbPhotoWrap.offsetWidth;
+        if (dir > 0) lbPhotoWrap.classList.add("slide-next");
+        else if (dir < 0) lbPhotoWrap.classList.add("slide-prev");
+
+        lbMainImg.src = m.photos[0].src;
+        lbMainImg.alt = m.name;
+        lbMainImg.style.objectPosition = m.photos[0].pos;
+
+        lbThumbs.innerHTML = "";
+        if (m.photos.length > 1) {
+          m.photos.forEach((p, pIdx) => {
+            const tb = document.createElement("button");
+            tb.type = "button";
+            tb.className = "lb-thumb" + (pIdx === 0 ? " is-active" : "");
+            tb.innerHTML = `<img src="${p.src}" alt="${m.name} photo ${pIdx + 1}" />`;
+            tb.addEventListener("click", () => {
+              lbMainImg.src = p.src;
+              lbMainImg.style.objectPosition = p.pos;
+              lbThumbs.querySelectorAll(".lb-thumb").forEach((t, k) => t.classList.toggle("is-active", k === pIdx));
+            });
+            lbThumbs.appendChild(tb);
+          });
+        }
+
+        lbCount.textContent = `${String(lbIdx + 1).padStart(2, "0")} / ${String(rackModels.length).padStart(2, "0")}`;
+        lbTitle.textContent = m.name;
+        lbMeta.textContent = `${m.dropLabel} · ${m.note} · ${m.epuise ? "Épuisé" : "29 €"}`;
+        lbAction.innerHTML = m.epuise
+          ? `<span class="pill-outline" style="opacity:0.55; cursor:default;">Modèle épuisé</span>`
+          : `
+            <a href="${data.brand.instagramUrl}" target="_blank" rel="noopener" class="pill-outline" style="background:var(--burgundy); border-color:var(--burgundy);">Commander sur Instagram</a>
+            <button type="button" class="pill-outline" id="copyDmBtn">Copier message DM</button>
+          `;
+
+        const copyBtn = document.getElementById("copyDmBtn");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", () => {
+            const msg = `Bonjour Calbar ! Je souhaite commander le modèle ${m.name} (${m.dropLabel}) en taille M.`;
+            if (navigator.clipboard) navigator.clipboard.writeText(msg);
+            copyBtn.textContent = "Message copié ✓";
+            setTimeout(() => { copyBtn.textContent = "Copier message DM"; }, 1800);
+          });
+        }
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove("is-open");
+        rackStage.classList.remove("is-dimmed");
+      }
+
+      document.getElementById("lbClose").addEventListener("click", closeLightbox);
+      document.getElementById("lbPrev").addEventListener("click", () => openLightbox(lbIdx - 1, -1));
+      document.getElementById("lbNext").addEventListener("click", () => openLightbox(lbIdx + 1, 1));
+      document.getElementById("inspectActiveBtn").addEventListener("click", () => openLightbox(0, 0));
+
+      document.getElementById("openConceptBtn").addEventListener("click", () => {
+        document.getElementById("conceptSheet").classList.add("is-open");
+      });
+      document.getElementById("openGiftBtn").addEventListener("click", () => {
+        document.getElementById("giftSheet").classList.add("is-open");
+      });
+      document.querySelectorAll("[data-close-sheet]").forEach((b) => {
+        b.addEventListener("click", () => document.getElementById(b.dataset.closeSheet).classList.remove("is-open"));
+      });
+      document.querySelectorAll(".sheet-backdrop").forEach((bd) => {
+        bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("is-open"); });
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (lightbox.classList.contains("is-open")) {
+          if (e.key === "ArrowRight") openLightbox(lbIdx + 1, 1);
+          else if (e.key === "ArrowLeft") openLightbox(lbIdx - 1, -1);
+          else if (e.key === "Escape") closeLightbox();
+        } else if (e.key === "Escape") {
+          document.getElementById("conceptSheet").classList.remove("is-open");
+          document.getElementById("giftSheet").classList.remove("is-open");
+        }
+      });
+
+      window.addEventListener("resize", layoutRack);
+      renderDropBar();
+      renderRack();
+    })();
+  </script>
+</body>
+</html>
